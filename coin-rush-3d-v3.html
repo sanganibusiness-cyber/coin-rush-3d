@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b1024">
+<title>Coin Rush 3D — Professional Edition V3</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1024;color:#fff;font-family:system-ui,Arial;touch-action:none}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;top:env(safe-area-inset-top,10px);left:0;right:0;padding:12px;display:flex;justify-content:space-between;gap:7px;pointer-events:none}.pill{background:#101a39dd;border:1px solid #ffffff45;border-radius:14px;padding:8px 11px;font-size:13px;font-weight:850;text-shadow:0 2px 5px #000}
+#help{position:absolute;top:69px;left:0;right:0;padding:0 64px;text-align:center;color:#e4edff;font-size:10px;line-height:1.45;letter-spacing:.35px;text-shadow:0 2px 5px #000;pointer-events:none}
+#pause,#sound{position:absolute;right:12px;min-width:43px;padding:8px 11px;background:#17234bcc;color:#fff;border:1px solid #ffffff55;border-radius:12px;font-size:16px}#pause{top:calc(env(safe-area-inset-top,10px) + 57px)}#sound{top:calc(env(safe-area-inset-top,10px) + 105px)}
+#controls{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 17px);left:0;right:0;display:flex;justify-content:center;gap:9px}#controls button{min-width:60px;padding:13px 15px;background:#14234be8;color:#fff;border:1px solid #ffffff55;border-radius:15px;font-size:20px;font-weight:900;box-shadow:0 6px 18px #0005}button:active{filter:brightness(1.25);transform:scale(.97)}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#070c20a8,#070c20d9);padding:22px}#overlay.hidden{display:none}#panel{width:min(90vw,390px);background:linear-gradient(145deg,#17254c,#101832);border:1px solid #ffffff3b;border-radius:23px;padding:24px;text-align:center;box-shadow:0 20px 70px #0009}h1{font-size:29px;line-height:1.1;margin:0 0 10px;letter-spacing:1px}p{color:#cbd8fa;line-height:1.5;font-size:14px}#panel button{border:0;border-radius:13px;background:linear-gradient(135deg,#ffe16a,#ffb923);color:#18213e;font-weight:950;font-size:16px;padding:13px 25px;min-width:145px;margin:5px}#panel .secondary{background:#26385f;color:#fff;border:1px solid #ffffff3b}
+#toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-weight:900;font-size:22px;color:#ffe36b;text-shadow:0 3px 8px #000;opacity:0;pointer-events:none;transition:opacity .15s}#toast.show{opacity:1}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"><div class="pill">⭐ <span id="score">0</span></div><div class="pill">🏆 <span id="best">0</span></div><div class="pill">🪙 <span id="coins">0</span></div></div>
+<div id="help">SWIPE ◀ ▶ TO MOVE · SWIPE UP TO JUMP · DOWN TO SLIDE</div>
+<button id="pause" aria-label="Pause">Ⅱ</button><button id="sound" aria-label="Toggle sound">♫ ON</button>
+<div id="toast">+ COIN</div>
+<div id="controls"><button data-action="left" aria-label="Left">◀</button><button data-action="jump" aria-label="Jump">▲</button><button data-action="slide" aria-label="Slide">▼</button><button data-action="right" aria-label="Right">▶</button></div>
+<div id="overlay"><div id="panel"><h1>COIN RUSH 3D</h1><p>Dash through the neon city, dodge obstacles and collect golden coins. Swipe or use the buttons.</p><p>Best score: <b id="introBest">0</b></p><button id="start">PLAY NOW</button></div></div>
+<script type="module">
+import * as THREE from 'three';
+const $=s=>document.querySelector(s),root=$('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1024);scene.fog=new THREE.Fog(0x0b1024,25,100);
+const camera=new THREE.PerspectiveCamera(61,innerWidth/innerHeight,.1,180);camera.position.set(0,5.8,10.8);camera.lookAt(0,1,-9);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9d9ff,0x24203e,2.0));const key=new THREE.DirectionalLight(0xffe8c4,2.8);key.position.set(-5,12,8);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);const cyanLight=new THREE.PointLight(0x28cfff,18,32);cyanLight.position.set(0,5,-18);scene.add(cyanLight);const pinkLight=new THREE.PointLight(0xa34cff,13,28);pinkLight.position.set(5,4,-38);scene.add(pinkLight);
+const material=(color,roughness=.55,metalness=0,emissive=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity:emissive?0.5:0});
+const road=new THREE.Mesh(new THREE.BoxGeometry(9,.35,125),material(0x202b4d));road.position.set(0,-.25,-43);road.receiveShadow=true;scene.add(road);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,190),material(0x0d1530));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.46,-42);scene.add(ground);
+for(const x of [-1.5,1.5]){const line=new THREE.Mesh(new THREE.BoxGeometry(.045,.025,115),new THREE.MeshBasicMaterial({color:0x718cc8}));line.position.set(x,-.055,-43);scene.add(line)}
+for(let i=0;i<38;i++)for(const side of [-1,1]){const h=4+Math.random()*12,w=1.5+Math.random()*2.8,d=2+Math.random()*3;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(i%3===0?0x30305e:i%2?0x20395e:0x2a3157));b.position.set(side*(6+Math.random()*10),h/2-.45,-i*3.5-7);scene.add(b);if(i%2===0){const win=new THREE.Mesh(new THREE.BoxGeometry(.08,.45,.08),new THREE.MeshBasicMaterial({color:i%4?0x32cfff:0xff55d8}));win.position.set(b.position.x,b.position.y+Math.random()*h*.25,b.position.z+d/2+.05);scene.add(win)}}
+const runner=new THREE.Group();scene.add(runner);const suit=material(0x12c4d5,.34,.18),skin=material(0xffc79e),dark=material(0x17213e,.25,.3),gold=material(0xffbd32,.3,.25),trim=material(0xffd34f,.28,.35,0x5c3900);
+const torso=new THREE.Mesh(new THREE.BoxGeometry(.72,1.02,.48),suit);torso.position.y=1.05;torso.castShadow=true;runner.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),skin);head.position.y=1.82;head.castShadow=true;runner.add(head);
+const backpack=new THREE.Mesh(new THREE.BoxGeometry(.48,.62,.22),material(0x176b9a,.4,.2));backpack.position.set(0,1.12,.32);backpack.castShadow=true;runner.add(backpack);
+const visor=new THREE.Mesh(new THREE.BoxGeometry(.45,.11,.07),dark);visor.position.set(0,1.86,-.3);runner.add(visor);
+const badge=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,.035),trim);badge.position.set(0,1.18,-.255);runner.add(badge);
+const legs=[];for(const x of [-.2,.2]){const l=new THREE.Mesh(new THREE.BoxGeometry(.22,.55,.25),gold);l.position.set(x,.28,0);l.castShadow=true;runner.add(l);legs.push(l)}
+const arms=[];for(const x of [-.48,.48]){const a=new THREE.Mesh(new THREE.BoxGeometry(.18,.62,.2),suit);a.position.set(x,1.12,0);a.castShadow=true;runner.add(a);arms.push(a)}
+const objects=[],particles=[];const coinGeo=new THREE.TorusGeometry(.31,.095,12,24),coinMat=material(0xffd52e,.2,.72,0x8a5100),barrierMat=material(0xff527a,.35,.15,0x510018),blockMat=material(0x9565ff,.35,.1,0x29105e);
+function spawn(){const lane=Math.floor(Math.random()*3)-1,z=-76-Math.random()*8,isCoin=Math.random()<.62;let mesh;if(isCoin){mesh=new THREE.Mesh(coinGeo,coinMat);mesh.position.set(lane*1.5,1.25,z);mesh.rotation.x=Math.PI/2;mesh.userData={type:'coin',lane}}else{const tall=Math.random()<.5;mesh=new THREE.Mesh(new THREE.BoxGeometry(1.05,tall?1.9:.85,.9),tall?barrierMat:blockMat);mesh.position.set(lane*1.5,tall?.95:.43,z);mesh.userData={type:tall?'barrier':'block',lane}}mesh.castShadow=true;scene.add(mesh);objects.push(mesh)}
+function burst(pos){for(let i=0;i<9;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),new THREE.MeshBasicMaterial({color:0xffdf54}));p.position.copy(pos);p.userData={v:new THREE.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*2),life:.55};scene.add(p);particles.push(p)}}
+let lane=0,score=0,coins=0,speed=17,active=false,jump=0,slide=0,spawnTimer=0,last=0,runTime=0,best=0;
+try{best=Number(localStorage.getItem('coinRushBestV2')||localStorage.getItem('coinRushBest')||0)}catch{}
+$('#best').textContent=best;$('#introBest').textContent=best;
+let soundOn=true,audioCtx=null;
+function tone(freq,duration=.12,type='sine',volume=.045){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,audioCtx.currentTime);gain.gain.setValueAtTime(volume,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration)}catch{}}
+const overlay=$('#overlay'),panel=$('#panel');
+function hud(){$('#score').textContent=Math.floor(score);$('#coins').textContent=coins;$('#best').textContent=best}
+function clearObjects(){for(const o of objects)scene.remove(o);objects.length=0;for(const p of particles)scene.remove(p);particles.length=0}
+function reset(){clearObjects();lane=0;score=0;coins=0;speed=17;jump=0;slide=0;spawnTimer=.25;runTime=0;runner.position.set(0,0,0);torso.scale.y=1;head.position.y=1.82;active=true;overlay.classList.add('hidden');$('#pause').textContent='Ⅱ';hud();tone(600,.12)}
+function finish(){tone(130,.35,'sawtooth',.06);active=false;if(Math.floor(score)>best){best=Math.floor(score);try{localStorage.setItem('coinRushBestV2',String(best))}catch{}}hud();panel.innerHTML=`<h1>RUN OVER</h1><p>Score: <b>${Math.floor(score)}</b><br>Coins: <b>${coins}</b><br>Best score: <b>${best}</b></p><button id="restart">PLAY AGAIN</button>`;$('#restart').onclick=reset;overlay.classList.remove('hidden')}
+function pause(){if(!active)return;active=false;panel.innerHTML='<h1>PAUSED</h1><p>Your run is waiting.</p><button id="resume">RESUME</button><button class="secondary" id="restart">RESTART</button>';$('#resume').onclick=()=>{active=true;overlay.classList.add('hidden')};$('#restart').onclick=reset;overlay.classList.remove('hidden')}
+function act(a){if(!active)return;if(a==='left')lane=Math.max(-1,lane-1);if(a==='right')lane=Math.min(1,lane+1);if(a==='jump'&&jump<=0&&slide<=0){jump=.78;tone(520,.16,'triangle')}if(a==='slide'&&jump<=0){slide=.68;tone(240,.1,'sine')}}
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();act(b.dataset.action)}));
+$('#pause').onclick=pause;$('#sound').onclick=()=>{soundOn=!soundOn;$('#sound').textContent=soundOn?'♫ ON':'♫ OFF';if(soundOn)tone(660,.1)};$('#start').onclick=reset;
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')act('left');if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')act('right');if(e.key==='ArrowUp'||e.key===' ')act('jump');if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')act('slide');if((e.key.toLowerCase()==='p'||e.key==='Escape')&&active)pause()});
+let sx=0,sy=0;renderer.domElement.addEventListener('touchstart',e=>{sx=e.changedTouches[0].clientX;sy=e.changedTouches[0].clientY},{passive:true});renderer.domElement.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>25){if(Math.abs(dx)>Math.abs(dy))act(dx>0?'right':'left');else act(dy<0?'jump':'slide')}},{passive:true});
+function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000||0,.04);last=t;if(active){runTime+=dt;score+=dt*speed*.55;speed=Math.min(30,17+score/170);spawnTimer-=dt;if(spawnTimer<=0){spawn();spawnTimer=Math.max(.42,1.02-score/700)}runner.position.x+=(lane*1.5-runner.position.x)*Math.min(1,dt*13);
+if(jump>0){jump=Math.max(0,jump-dt);runner.position.y=Math.sin((.78-jump)/.78*Math.PI)*1.7}else runner.position.y=0;
+if(slide>0){slide=Math.max(0,slide-dt);torso.scale.y=.48;head.position.y=1.18;arms.forEach(a=>a.rotation.x=-1.1)}else{torso.scale.y=1;head.position.y=1.82;arms.forEach(a=>a.rotation.x=0)}
+const gait=Math.sin(runTime*13);legs[0].rotation.x=gait*.72;legs[1].rotation.x=-gait*.72;arms[0].rotation.x=-gait*.55;arms[1].rotation.x=gait*.55;
+for(let i=objects.length-1;i>=0;i--){const o=objects[i];o.position.z+=speed*dt;if(o.userData.type==='coin'){o.rotation.y+=dt*3.8;o.position.y=1.25+Math.sin(t*.004+i)*.12}if(o.position.z>1.1){scene.remove(o);objects.splice(i,1);continue}if(o.position.z>-.8&&o.position.z<.8&&o.userData.lane===lane){if(o.userData.type==='coin'){coins++;score+=15;tone(880,.16,'sine',.055);setTimeout(()=>tone(1320,.12,'sine',.035),55);burst(o.position);scene.remove(o);objects.splice(i,1);const toast=$('#toast');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),220)}else{const safe=o.userData.type==='block'?jump>0.12:slide>0.12;if(!safe){finish();break}}}}
+for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.position.addScaledVector(p.userData.v,dt);p.userData.v.y-=7*dt;p.userData.life-=dt;if(p.userData.life<=0){scene.remove(p);particles.splice(i,1)}}hud()}
+renderer.render(scene,camera)}
+requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
