@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b1024">
-<title>Coin Rush 3D 鈥� Professional Edition V3</title>
+<title>Coin Rush 3D - Professional Edition V3.1</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1024;color:#fff;font-family:system-ui,Arial;touch-action:none}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;top:env(safe-area-inset-top,10px);left:0;right:0;padding:12px;display:flex;justify-content:space-between;gap:7px;pointer-events:none}.pill{background:#101a39dd;border:1px solid #ffffff45;border-radius:14px;padding:8px 11px;font-size:13px;font-weight:850;text-shadow:0 2px 5px #000}
 #help{position:absolute;top:69px;left:0;right:0;padding:0 64px;text-align:center;color:#e4edff;font-size:10px;line-height:1.45;letter-spacing:.35px;text-shadow:0 2px 5px #000;pointer-events:none}
-#pause,#sound{position:absolute;right:12px;min-width:43px;padding:8px 11px;background:#17234bcc;color:#fff;border:1px solid #ffffff55;border-radius:12px;font-size:16px}#pause{top:calc(env(safe-area-inset-top,10px) + 57px)}#sound{top:calc(env(safe-area-inset-top,10px) + 105px)}
-#controls{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 17px);left:0;right:0;display:flex;justify-content:center;gap:9px}#controls button{min-width:60px;padding:13px 15px;background:#14234be8;color:#fff;border:1px solid #ffffff55;border-radius:15px;font-size:20px;font-weight:900;box-shadow:0 6px 18px #0005}button:active{filter:brightness(1.25);transform:scale(.97)}
+#pause,#sound{position:absolute;right:12px;min-width:43px;padding:8px 11px;background:#17234bcc;color:#fff;border:1px solid #ffffff55;border-radius:12px;font-size:12px;font-weight:800}#pause{top:calc(env(safe-area-inset-top,10px) + 57px)}#sound{top:calc(env(safe-area-inset-top,10px) + 105px)}
+#controls{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 17px);left:0;right:0;display:flex;justify-content:center;gap:7px}#controls button{min-width:60px;padding:13px 10px;background:#14234be8;color:#fff;border:1px solid #ffffff55;border-radius:15px;font-size:12px;font-weight:900;box-shadow:0 6px 18px #0005}button:active{filter:brightness(1.25);transform:scale(.97)}
 #overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#070c20a8,#070c20d9);padding:22px}#overlay.hidden{display:none}#panel{width:min(90vw,390px);background:linear-gradient(145deg,#17254c,#101832);border:1px solid #ffffff3b;border-radius:23px;padding:24px;text-align:center;box-shadow:0 20px 70px #0009}h1{font-size:29px;line-height:1.1;margin:0 0 10px;letter-spacing:1px}p{color:#cbd8fa;line-height:1.5;font-size:14px}#panel button{border:0;border-radius:13px;background:linear-gradient(135deg,#ffe16a,#ffb923);color:#18213e;font-weight:950;font-size:16px;padding:13px 25px;min-width:145px;margin:5px}#panel .secondary{background:#26385f;color:#fff;border:1px solid #ffffff3b}
 #toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-weight:900;font-size:22px;color:#ffe36b;text-shadow:0 3px 8px #000;opacity:0;pointer-events:none;transition:opacity .15s}#toast.show{opacity:1}
 </style>
@@ -18,11 +18,11 @@
 </head>
 <body>
 <div id="game"></div>
-<div id="hud"><div class="pill">猸� <span id="score">0</span></div><div class="pill">馃弳 <span id="best">0</span></div><div class="pill">馃獧 <span id="coins">0</span></div></div>
-<div id="help">SWIPE 鈼€ 鈻� TO MOVE 路 SWIPE UP TO JUMP 路 DOWN TO SLIDE</div>
-<button id="pause" aria-label="Pause">鈪�</button><button id="sound" aria-label="Toggle sound">鈾� ON</button>
+<div id="hud"><div class="pill">SCORE <span id="score">0</span></div><div class="pill">BEST <span id="best">0</span></div><div class="pill">COINS <span id="coins">0</span></div></div>
+<div id="help">SWIPE LEFT / RIGHT TO MOVE - UP TO JUMP - DOWN TO SLIDE</div>
+<button id="pause" aria-label="Pause">PAUSE</button><button id="sound" aria-label="Toggle sound">SOUND: ON</button>
 <div id="toast">+ COIN</div>
-<div id="controls"><button data-action="left" aria-label="Left">鈼€</button><button data-action="jump" aria-label="Jump">鈻�</button><button data-action="slide" aria-label="Slide">鈻�</button><button data-action="right" aria-label="Right">鈻�</button></div>
+<div id="controls"><button data-action="left" aria-label="Left">LEFT</button><button data-action="jump" aria-label="Jump">JUMP</button><button data-action="slide" aria-label="Slide">SLIDE</button><button data-action="right" aria-label="Right">RIGHT</button></div>
 <div id="overlay"><div id="panel"><h1>COIN RUSH 3D</h1><p>Dash through the neon city, dodge obstacles and collect golden coins. Swipe or use the buttons.</p><p>Best score: <b id="introBest">0</b></p><button id="start">PLAY NOW</button></div></div>
 <script type="module">
 import * as THREE from 'three';
@@ -55,12 +55,12 @@ function tone(freq,duration=.12,type='sine',volume=.045){if(!soundOn)return;try{
 const overlay=$('#overlay'),panel=$('#panel');
 function hud(){$('#score').textContent=Math.floor(score);$('#coins').textContent=coins;$('#best').textContent=best}
 function clearObjects(){for(const o of objects)scene.remove(o);objects.length=0;for(const p of particles)scene.remove(p);particles.length=0}
-function reset(){clearObjects();lane=0;score=0;coins=0;speed=17;jump=0;slide=0;spawnTimer=.25;runTime=0;runner.position.set(0,0,0);torso.scale.y=1;head.position.y=1.82;active=true;overlay.classList.add('hidden');$('#pause').textContent='鈪�';hud();tone(600,.12)}
+function reset(){clearObjects();lane=0;score=0;coins=0;speed=17;jump=0;slide=0;spawnTimer=.25;runTime=0;runner.position.set(0,0,0);torso.scale.y=1;head.position.y=1.82;active=true;overlay.classList.add('hidden');$('#pause').textContent='PAUSE';hud();tone(600,.12)}
 function finish(){tone(130,.35,'sawtooth',.06);active=false;if(Math.floor(score)>best){best=Math.floor(score);try{localStorage.setItem('coinRushBestV2',String(best))}catch{}}hud();panel.innerHTML=`<h1>RUN OVER</h1><p>Score: <b>${Math.floor(score)}</b><br>Coins: <b>${coins}</b><br>Best score: <b>${best}</b></p><button id="restart">PLAY AGAIN</button>`;$('#restart').onclick=reset;overlay.classList.remove('hidden')}
 function pause(){if(!active)return;active=false;panel.innerHTML='<h1>PAUSED</h1><p>Your run is waiting.</p><button id="resume">RESUME</button><button class="secondary" id="restart">RESTART</button>';$('#resume').onclick=()=>{active=true;overlay.classList.add('hidden')};$('#restart').onclick=reset;overlay.classList.remove('hidden')}
 function act(a){if(!active)return;if(a==='left')lane=Math.max(-1,lane-1);if(a==='right')lane=Math.min(1,lane+1);if(a==='jump'&&jump<=0&&slide<=0){jump=.78;tone(520,.16,'triangle')}if(a==='slide'&&jump<=0){slide=.68;tone(240,.1,'sine')}}
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();act(b.dataset.action)}));
-$('#pause').onclick=pause;$('#sound').onclick=()=>{soundOn=!soundOn;$('#sound').textContent=soundOn?'鈾� ON':'鈾� OFF';if(soundOn)tone(660,.1)};$('#start').onclick=reset;
+$('#pause').onclick=pause;$('#sound').onclick=()=>{soundOn=!soundOn;$('#sound').textContent=soundOn?'SOUND: ON':'SOUND: OFF';if(soundOn)tone(660,.1)};$('#start').onclick=reset;
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')act('left');if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')act('right');if(e.key==='ArrowUp'||e.key===' ')act('jump');if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')act('slide');if((e.key.toLowerCase()==='p'||e.key==='Escape')&&active)pause()});
 let sx=0,sy=0;renderer.domElement.addEventListener('touchstart',e=>{sx=e.changedTouches[0].clientX;sy=e.changedTouches[0].clientY},{passive:true});renderer.domElement.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>25){if(Math.abs(dx)>Math.abs(dy))act(dx>0?'right':'left');else act(dy<0?'jump':'slide')}},{passive:true});
 function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000||0,.04);last=t;if(active){runTime+=dt;score+=dt*speed*.55;speed=Math.min(30,17+score/170);spawnTimer-=dt;if(spawnTimer<=0){spawn();spawnTimer=Math.max(.42,1.02-score/700)}runner.position.x+=(lane*1.5-runner.position.x)*Math.min(1,dt*13);
